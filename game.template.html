@@ -24,6 +24,7 @@
 <script>
 const SPR=__SPRITES__;
 const FONT_B64="__FONT__";
+const VOICE_B64=__VOICE__;
 </script>
 <script>
 (async()=>{
@@ -126,7 +127,7 @@ function bakeTable(){
 const WALL=bakeWall(),TABLE=bakeTable();
 
 /* ---------- audio ---------- */
-let AC=null,master,musicG,sfxG,noiseBuf,muted=false,musicOn=false,nextStepT=0,step=0,loop=0;
+let AC=null,master,musicG,sfxG,voiceG,noiseBuf,VB={},voiceSrc=null,muted=false,musicOn=false,nextStepT=0,step=0,loop=0;
 function initAudio(){
   if(AC)return;
   try{
@@ -136,7 +137,20 @@ function initAudio(){
     sfxG=AC.createGain();sfxG.gain.value=0.9;sfxG.connect(master);
     noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate);
     const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    voiceG=AC.createGain();voiceG.gain.value=1.6;voiceG.connect(master);
+    Object.keys(VOICE_B64).forEach(k=>{try{
+      const bin=atob(VOICE_B64[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      AC.decodeAudioData(u.buffer,b=>{VB[k]=b},()=>{});}catch(e){}});
   }catch(e){AC=null}
+}
+function speak(text,delay){
+  if(!AC||!VB[text])return;
+  const go=()=>{try{
+    if(voiceSrc){try{voiceSrc.stop()}catch(e){}}
+    const s=AC.createBufferSource();s.buffer=VB[text];s.playbackRate.value=1+(G&&G.drunk>50?-0.06:0);s.connect(voiceG);s.start();voiceSrc=s;
+    const t=AC.currentTime;musicG.gain.cancelScheduledValues(t);musicG.gain.setTargetAtTime(0.22,t,0.05);musicG.gain.setTargetAtTime(0.5,t+s.buffer.duration/s.playbackRate.value,0.2);
+  }catch(e){}};
+  delay?setTimeout(go,delay):go();
 }
 function setMute(m){muted=m;if(master)master.gain.value=m?0:0.9;document.getElementById('mute').textContent=m?'×':'♪'}
 function tone(type,f,t0,dur,vol,opt){opt=opt||{};
@@ -223,7 +237,7 @@ function newGame(){
   say('Садись, гость! Угощайся!',3);
 }
 G={state:'title',drunk:0,round:1,time:0,luck:50,drink:{pos:0,level:1,open:0},eat:{phase:'idle',px:340,py:218,ps:1,rot:-0.6,curl:0.1,thumb:0.2,has:false,pieces:6,bites:0,bones:0},bx:150,by:222,bs:1,bt:0,hearts:3,full:0,score:0,expr:'neutral',exprT:0,throwAnim:null,trial:null};
-function say(t,d){G.say=t;G.sayT=d||2.2}
+function say(t,d){G.say=t;G.sayT=d||2.2;speak(t)}
 function setExpr(e,d){G.expr=e;G.exprT=d}
 function addPop(txt,x,y,col){parts.push({txt,x,y,vx:0,vy:-22,life:1.3,max:1.3,col:col||'#fff'})}
 function spark(x,y,col,n){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-40,40),vy:rnd(-70,-10),life:rnd(.5,1.1),max:1.1,col,sz:Math.random()<.4?2:1,g:90})}
@@ -292,7 +306,7 @@ function resolveThrow(){
 }
 function gameOver(why){
   if(G.state!=='play')return;
-  G.state='over';G.over=why;G.overT=0;SFX.over();setExpr(why.indexOf('УДАЧА')===0?'ouch':'grimace',99);
+  G.state='over';G.over=why;G.overT=0;SFX.over();speak(why.indexOf('КУМЫС')>=0?'Ой, ты уснул! Крепок кумыс!':why.indexOf('БАРАНИНА')>=0?'Ну ты и наелся!':'Удача отвернулась. Приходи ещё!',1100);setExpr(why.indexOf('УДАЧА')===0?'ouch':'grimace',99);
   if(G.score>best){best=G.score;try{localStorage.setItem(BEST_KEY,best)}catch(e){}G.newBest=true}else G.newBest=false;
   G.drink.held=false;
 }
@@ -314,7 +328,7 @@ function update(dt){
   G.drunk=Math.max(0,G.drunk-1.6*dt);
   G.full=Math.max(0,G.full-2.0*dt);
   const harm=G.drunk>=18&&G.drunk<=68&&G.full>=18&&G.full<=68;
-  if(harm&&!G.harm){addPop('ГАРМОНИЯ x1.6',240,60,'#ffe27a');SFX.heart()}
+  if(harm&&!G.harm){addPop('ГАРМОНИЯ x1.6',240,60,'#ffe27a');SFX.heart();speak('Гармония!')}
   G.harm=harm;
   if(harm&&Math.random()<dt*14)spark(rnd(180,300),rnd(120,180),'#ffe27a',1);
   if(G.luck>70&&Math.random()<dt*10)spark(rnd(200,280),rnd(60,170),'#ffd54a',1);
@@ -618,6 +632,7 @@ function zoneOf(e){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.wi
 window.addEventListener('pointerdown',e=>{
   if(e.target.id==='mute')return;
   e.preventDefault();initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  if(G.paused){G.paused=false;last=performance.now();return}
   if(G.state!=='play'){begin();startMusic();return}
   startMusic();
   const z=zoneOf(e);ptr.set(e.pointerId,z);
@@ -641,7 +656,7 @@ window.addEventListener('keyup',e=>{if(KL.includes(e.code)){keysDown.delete('L')
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state==='play')G.paused=true;if(AC){document.hidden?AC.suspend():AC.resume()}});
 window.addEventListener('blur',()=>{if(G.state==='play')G.paused=true});
 window.addEventListener('contextmenu',e=>e.preventDefault());
-setMute(false);
+setMute(false);initAudio();
 
 /* ---------- loop ---------- */
 let last=performance.now(),titleT=0;
@@ -655,7 +670,8 @@ function frame(now){
   render();
   requestAnimationFrame(frame);
 }
-window.__dbg={get G(){return G},newGame,tryThrow,eatTap,drinkStart,drinkEnd,sip,gameOver,set(k,v){G[k]=v}};
+window.__pause=()=>{if(G.state==='play')G.paused=true;if(AC)AC.suspend()};
+window.__dbg={get VB(){return VB},speak,get G(){return G},newGame,tryThrow,eatTap,drinkStart,drinkEnd,sip,gameOver,set(k,v){G[k]=v}};
 requestAnimationFrame(frame);
 })();
 </script>

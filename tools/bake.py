@@ -1,6 +1,6 @@
 import numpy as np, base64, json
 from PIL import Image
-H={'neutral':150,'happy':128,'talk':130,'smile':170,'smug':150,'ouch':165,'grimace':120,'sniff':100}
+H={'ear':135,'shy':125,'neutral':150,'happy':128,'talk':130,'smile':170,'smug':150,'ouch':165,'grimace':120,'sniff':100}
 crop={'talk':(0,140,None,None),'grimace':(24,0,None,None)}
 out={}
 for k,h in H.items():

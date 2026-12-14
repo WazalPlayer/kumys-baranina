@@ -636,10 +636,11 @@ function render(){
       R(ctx,bx-2,52,66,20,'#e3b341');R(ctx,bx,54,62,16,sel?'#7a3a16':'#1a0b05');
       T(m[0],bx+31,57,sel?'#ffe27a':'#c9b27a','center')});
     T('РЕЖИМ:',240,42,'#fff6df','center');
+    T('ТАП ПО КНОПКЕ = СТАРТ',240,76,'#7dff9a','center');
     if(Math.floor(t*2.5)%2)T('НАЖМИ ЧТОБЫ НАЧАТЬ',240,244,'#7dff9a','center');
     drawTitleX();
-    if(best>0)T('РЕКОРД: '+best,240,44,'#ffe27a','center');
-    if(DUEL_BEST>0)T('РЕКОРД БУХАЧА: '+DUEL_BEST,240,66,'#e0a8ff','center');
+    if(best>0)T('РЕКОРД: '+best,240,86,'#ffe27a','center');
+    if(DUEL_BEST>0)T('РЕКОРД БУХАЧА: '+DUEL_BEST,240,96,'#e0a8ff','center');
   }
   if(G.state==='over'){
     const k=clamp(G.overT*2,0,1);ctx.fillStyle='rgba(10,4,2,'+(0.55*k)+')';ctx.fillRect(0,0,W,H);
@@ -849,8 +850,9 @@ function xTap(px,py){
 function titleTap(px,py){
   if(py>=92&&py<=134){if(px>=8&&px<=52){cycleHat(-1);return true}if(px>=106&&px<=150){cycleHat(1);return true}}
   if(py>=50&&py<=74){
-    if(px>=152&&px<=218){GAME_MODE='play';try{localStorage.setItem('kumys_mode_v1','play')}catch(e){}SFX.tick();return true}
-    if(px>=238&&px<=304){GAME_MODE='duel';try{localStorage.setItem('kumys_mode_v1','duel')}catch(e){}SFX.tick();return true}
+    // кнопки режимов: тап = выбрать режим И сразу начать игру
+    if(px>=160&&px<=230){GAME_MODE='play';try{localStorage.setItem('kumys_mode_v1','play')}catch(e){};begin();return true}
+    if(px>=242&&px<=312){GAME_MODE='duel';try{localStorage.setItem('kumys_mode_v1','duel')}catch(e){};begin();return true}
   }
   return false;
 }
@@ -937,7 +939,7 @@ function drawTitleX(){
 /* ---------- DUEL MODE: бухач ---------- */
 function duelActive(){return G.mode==='duel'}
 function duelUpdate(dt){
-  if(G.state!=='play')return;
+  if(G.state!=='play'||G.mode!=='duel')return;
   const D=G.duel;
   D.turnT+=dt;
   // выбор действия игроком: тап ПИТЬ (держать нельзя — по глотку за тап) в свою очередь

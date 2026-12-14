@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<div id="wrap"><div id="stage"><canvas id="c" width="480" height="270"></canvas><div class="crt"></div><div class="vig"></div></div></div>
+<div id="wrap"><div id="stage"><canvas id="c" width="960" height="540"></canvas><div class="crt"></div><div class="vig"></div></div></div>
 <button id="mute" aria-label="звук">♪</button>
 <div id="rot">ПОВЕРНИ ТЕЛЕФОН<br>ГОРИЗОНТАЛЬНО</div>
 <script>
@@ -31,7 +31,7 @@ const VOICE_B64=__VOICE__;
 'use strict';
 const W=480,H=270;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-ctx.imageSmoothingEnabled=false;
+const SSC=cv.width/480;ctx.imageSmoothingEnabled=false;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -221,11 +221,20 @@ document.getElementById('mute').addEventListener('pointerdown',e=>{e.stopPropaga
 /* ---------- game state ---------- */
 let G={state:'title'};
 const BEST_KEY='kumys_best_v1';let best=0;try{best=+localStorage.getItem(BEST_KEY)||0}catch(e){}
+const DUEL_KEY='kumys_duel_v1';let DUEL_BEST=0;try{DUEL_BEST=+localStorage.getItem(DUEL_KEY)||0}catch(e){}
+let GAME_MODE='play';try{const m=localStorage.getItem('kumys_mode_v1');if(m==='duel'||m==='play')GAME_MODE=m}catch(e){}
 const parts=[];let shake=0,flash=0,flashCol='#fff';
 const LINES={idle:['Пей, дорогой!','Баранина к удаче!','Кумыс - сила степи!','Не части, уснёшь!','Ешь, не стесняйся!','Гость в дом - удача в дом!','Мясо ещё тёплое!'],
   win:['Ай, молодец!','Вот это удача!','Степь тебя любит!','Бросок что надо!'],
   lose:['Не повезло...','Ай-яй-яй...','Ешь больше!','Удача ушла...'],
-  abuse:['Говно наебни, олух!','Пидорас! Соси, блядина!','Уебок! Да блять!','Наебни говно, олух!','Пидорас ты, а не гость!','Соси блядина, уебок!'],
+  abuse:['Говно наебни, олух!','Пидорас! Соси, блядина!','Уебок! Да блять!','Наебни говно, олух!','Пидорас ты, а не гость!','Соси блядина, уебок!',
+    'Ебать ты лох, олух!','Хуй тебе в рот, гость!','Пидорас ебаный, пей давай!','Бля, ну ты и мудак!','Говно твоей матери, наебни!','Соси хуй, блядина!','Заебал, уебок!',
+    'Пиздюлей захотел, пидорас?','Иди на хуй, олух ебаный!','Ебани говно, сука блять!','Чмоха ебаная, соси!','Ах ты пидорас блядский!','Мудила, блять, пей!','Хуесос ебаный!',
+    'Гнида, блять, заебала!','Ебал я в рот твою удачу!','Пиздец тебе, уебок!','Сосни, блядина, хуйца!','Олух ебаный, хуйню месишь!','Ну и хуйня у тебя бросок, блять!',
+    'Ебать, руки из жопы, пидорас!','Говно ебаное, а не гость!','Пиздуй отсюда, мудила!','Сука блять, заебал позорить!','Ты ебанулся, олух?','Долбоеб сраный, пей!',
+    'Хуйня полная, а не игра!','Ебло тресни, блядина!','Пидорасина ты сраная!','Бухай, сука, не тормози, блять!','Заебись ты лох, олух!','Ебать-колоть, ну ты говно!',
+    'Нахуй иди с моей юрты!','Пизданутый ты уебок!','Мудак ебаный, альчик уронил!','Блядский ты позор, соси!','Хуярить тебя надо, олуха!','Ебани её, говноед!',
+    'Срань господня, а не игрок!','Тъфу, пидорас, ну и рожа!','Заебал бухать как мудила!','Говноед ты ебаный!','Пизда твоей удаче, олух!','Соси писос, блядина ебаная!'],
   sour:['Кислый попался!','Бр-р-р!'],refill:['Долью!','Ещё кумыса!'],
   trial:['Бросай альчик!','Испытай удачу!','Бросай кость!']};
 function newGame(){
@@ -235,7 +244,8 @@ function newGame(){
      eat:{phase:'idle',t:0,bites:0,queued:false,px:340,py:218,ps:1,rot:-0.6,curl:0.1,thumb:0.2,has:false,pieces:6,bones:0},
      burped:false,over:null,overT:0,harm:false,harmT:0,popupT:0,drunkFx:0,chewJ:0,time:0};
   G.bx=150;G.by=222;G.bs=1;G.bt=0;
-  initX();say('Садись, гость! Угощайся!',3);
+  G.mode=GAME_MODE;G.turn='you';G.duel={turnT:0};G.hostDrunk=10;G.rounds=0;G.ending=false;
+  initX();say(G.mode==='duel'?'Бухач! Кто кого! Пей!':'Садись, гость! Угощайся!',3);
 }
 G={state:'title',drunk:0,round:1,time:0,luck:50,drink:{pos:0,level:1,open:0},eat:{phase:'idle',px:340,py:218,ps:1,rot:-0.6,curl:0.1,thumb:0.2,has:false,pieces:6,bites:0,bones:0},bx:150,by:222,bs:1,bt:0,hearts:3,full:0,score:0,expr:'neutral',exprT:0,throwAnim:null,trial:null};
 function say(t,d){G.say=t;G.sayT=d||2.2;speak(t)}
@@ -274,7 +284,7 @@ function sip(){
   d.level=Math.max(0,d.level-0.11);d.sipCount++;
   SFX.slurp();SFX.gulp();
   let dr=5.5,lk=3.4*mul;
-  if(Math.random()<0.09){dr+=4;lk-=1;SFX.burp();if(Math.random()<0.3)say(pick(LINES.abuse),2.2);else say(pick(LINES.sour),1.4);setExpr('grimace',1.0);addPop('КИСЛЫЙ!',150,170,'#9be46a')}
+  if(Math.random()<0.09){dr+=4;lk-=1;SFX.burp();if(Math.random()<0.45)say(pick(LINES.abuse),2.2);else say(pick(LINES.sour),1.4);setExpr('grimace',1.0);addPop('КИСЛЫЙ!',150,170,'#9be46a')}
   G.drunk+=dr;G.luck=clamp(G.luck+lk,0,100);G.full+=1;
   addPop('+'+lk.toFixed(0),235,235,'#ffd54a');
   if(G.expr!=='grimace')setExpr('sniff',0.7);
@@ -302,7 +312,7 @@ function resolveThrow(){
     G.round++;
   }else{
     G.streak=0;G.hearts--;G.luck=Math.max(0,G.luck-10);SFX.lose();setExpr(Math.random()<.5?'grimace':'ouch',2.2);
-    if(Math.random()<0.35){say(pick(LINES.abuse),2.4);shake=Math.max(shake,0.5);addPop('!!!',240,110,'#ff5a5a')}
+    if(Math.random()<0.55){say(pick(LINES.abuse),2.4);shake=Math.max(shake,0.5);addPop('!!!',240,110,'#ff5a5a')}
     else say(pick(LINES.lose),2);
     addPop('НЕ ПОВЕЗЛО',240,100,'#ff6a6a');if(Math.random()<0.5)meme('lose');shake=0.5;flash=.25;flashCol='#ff5a5a';
     if(G.hearts<=0){gameOver('УДАЧА ОТВЕРНУЛАСЬ')}
@@ -312,6 +322,7 @@ function resolveThrow(){
 function gameOver(why){
   if(G.state!=='play')return;
   G.state='over';G.over=why;G.overT=0;SFX.over();speak(why.indexOf('КУМЫС')>=0?'Ой, ты уснул! Крепок кумыс!':why.indexOf('БАРАНИНА')>=0?'Ну ты и наелся!':'Удача отвернулась. Приходи ещё!',1100);setExpr(why.indexOf('УДАЧА')===0?'ouch':'grimace',99);
+  if(G.mode==='duel'&&G.score>DUEL_BEST){DUEL_BEST=G.score;try{localStorage.setItem(DUEL_KEY,DUEL_BEST)}catch(e){}}
   if(G.score>best){best=G.score;try{localStorage.setItem(BEST_KEY,best)}catch(e){}G.newBest=true}else G.newBest=false;
   G.drink.held=false;G.ev=null;G.achShow=null;G.meme=null;
 }
@@ -330,7 +341,7 @@ function update(dt){
   if(G.state!=='play')return;
   // meters
   G.luck=clamp(G.luck-0.9*dt,0,100);
-  G.drunk=Math.max(0,G.drunk-1.6*dt);
+  G.drunk=Math.max(0,G.drunk-(G.mode==='duel'?0.9:1.6)*dt);
   G.full=Math.max(0,G.full-2.0*dt);
   const harm=G.drunk>=18&&G.drunk<=68&&G.full>=18&&G.full<=68;
   if(harm&&!G.harm){addPop('ГАРМОНИЯ x1.6',240,60,'#ffe27a');SFX.heart();speak('Гармония!')}
@@ -367,14 +378,14 @@ function update(dt){
     if(G.trial.t<=0)tryThrow(true);
   }else if(!G.throwAnim){
     G.nextTrial-=dt;
-    if(G.nextTrial<=0){G.trial={t:Math.max(2.6,4-G.round*0.1),max:Math.max(2.6,4-G.round*0.1),lastSec:99};SFX.alert();say(pick(LINES.trial),3);setExpr('talk',3)}
+    if(G.nextTrial<=0&&G.mode!=='duel'){G.trial={t:Math.max(2.6,4-G.round*0.1),max:Math.max(2.6,4-G.round*0.1),lastSec:99};SFX.alert();say(pick(LINES.trial),3);setExpr('talk',3)}
   }
   if(G.throwAnim){G.throwAnim.t+=dt;if(G.throwAnim.t>1.1)resolveThrow()}
   // idle chatter
   if(!G.trial&&!G.throwAnim&&G.sayT<=0){G.idleSay-=dt;if(G.idleSay<=0){G.idleSay=rnd(6,10);say(pick(LINES.idle),2.4);if(G.exprT<=0)setExpr('talk',1.4)}}
   if(G.harm&&G.exprT<=0&&Math.sin(G.time*0.8)>0)setExpr('happy',1.6);
   if(G.chewJ>0)G.chewJ-=dt;
-  updateX(dt);
+  updateX(dt);duelUpdate(dt);
   // game over checks
   if(G.drunk>=100)gameOver('ТЫ ОТКЛЮЧИЛСЯ ОТ КУМЫСА');
   else if(G.full>=100)gameOver('БАРАНИНА БОЛЬШЕ НЕ ЛЕЗЕТ');
@@ -564,7 +575,8 @@ function hud(){
   if(G.streak>1)T('СЕРИЯ x'+G.streak,474,43,'#7dff9a','right');
   // hints
   const hint=(txt,x,al)=>{const w=txt.length*8+8;R(ctx,al==='right'?x-w:x,254,w,12,'rgba(15,6,3,.6)');T(txt,al==='right'?x-4:x+4,256,'#e9dcb8',al)};
-  hint('< ПИТЬ: ДЕРЖИ',4);hint('ЕСТЬ: ТАП >',W-4,'right');
+  if(G.mode==='duel'){hint('< ПЕЙ! (ТАП)',4);hint('ЗАКУСЬ >',W-4,'right')}
+  else{hint('< ПИТЬ: ДЕРЖИ',4);hint('ЕСТЬ: ТАП >',W-4,'right')}
   if(G.trial){
     const f=G.trial.t/G.trial.max;
     R(ctx,170,234,140,20,'rgba(15,6,3,.75)');
@@ -572,6 +584,7 @@ function hud(){
     R(ctx,174,247,132,4,'#3b2418');R(ctx,174,247,Math.round(132*f),4,f<0.35?'#ff4a3a':'#7dff9a');
   }
   // speech bubble
+  if(G.mode==='duel')duelHud();
   drawOverlayX();
   if(G.sayT>0&&G.say&&G.state==='play'){
     const words=G.say.split(' '),lines=[];let cur='';
@@ -588,7 +601,7 @@ function bigText(str,x,y,size,col,al){
 function panel(x,y,w,h){R(ctx,x-2,y-2,w+4,h+4,'#e3b341');R(ctx,x,y,w,h,'#1a0b05');R(ctx,x+2,y+2,w-4,h-4,'rgba(60,28,14,.95)')}
 function render(){
   const t=G.time||0;
-  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(SSC,0,0,SSC,0,0);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   ctx.save();
   const amp=clamp(((G.drunk||0)-25)/75,0,1);
   let ox=Math.sin(t*0.9)*5*amp,oy=G.drink.pos*5+(G.chewJ>0?Math.sin(t*40)*1:0);
@@ -614,11 +627,19 @@ function render(){
     bigText('КУМЫС И БАРАНИНА',240,8,16,'#ffd54a');
     T('~ ИГРА НА УДАЧУ ~',240,28,'#fff6df','center');
     panel(40,171,400,90);
-    const L=['КУМЫС (ДЕРЖИ) = УДАЧА + ГРАДУС','БАРАНИНА (ТАП) = УДАЧА + СЫТОСТЬ','ГРАДУС ИЛИ СЫТОСТЬ 100 = КОНЕЦ ИГРЫ','КОГДА ПРОСЯТ - БРОСАЙ АЛЬЧИК (ЦЕНТР)','ТАПАЙ ПО МУХАМ, СОБАКЕ И БАУРСАКАМ!','КЛАВИШИ: A ПИТЬ  D ЕСТЬ  ПРОБЕЛ БРОСОК'];
+    const L=GAME_MODE==='duel'?['БУХАЧ: ПЕЙ ПО ОЧЕРЕДИ С ХОЗЯИНОМ','ДЕРЖИ ГРАДУС 35-75 = БАЛАНС = УДАЧА','ЗАКУСЬ (ТАП СПРАВА) СБИВАЕТ ГРАДУС','ВЫРУБИ ХОЗЯИНА РАНЬШЕ, ЧЕМ ТЕБЯ!','ХОЗЯИН ИНОГДА СДАЕТСЯ - НЕ ТОРОПИСЬ','КЛАВИШИ: A ПИТЬ  D ЗАКУСЬ']:['КУМЫС (ДЕРЖИ) = УДАЧА + ГРАДУС','БАРАНИНА (ТАП) = УДАЧА + СЫТОСТЬ','ГРАДУС ИЛИ СЫТОСТЬ 100 = КОНЕЦ ИГРЫ','КОГДА ПРОСЯТ - БРОСАЙ АЛЬЧИК (ЦЕНТР)','ТАПАЙ ПО МУХАМ, СОБАКЕ И БАУРСАКАМ!','КЛАВИШИ: A ПИТЬ  D ЕСТЬ  ПРОБЕЛ БРОСОК'];
     L.forEach((l,i)=>T(l,240,177+i*10,i===5?'#c9b27a':'#fff6df','center'));
+    // mode buttons
+    const modes=[['НА УДАЧУ','play'],['БУХАЧ','duel']];
+    modes.forEach((m,i)=>{
+      const bx=240+(i===0?-78:8),sel=GAME_MODE===m[1];
+      R(ctx,bx-2,52,66,20,'#e3b341');R(ctx,bx,54,62,16,sel?'#7a3a16':'#1a0b05');
+      T(m[0],bx+31,57,sel?'#ffe27a':'#c9b27a','center')});
+    T('РЕЖИМ:',240,42,'#fff6df','center');
     if(Math.floor(t*2.5)%2)T('НАЖМИ ЧТОБЫ НАЧАТЬ',240,244,'#7dff9a','center');
     drawTitleX();
     if(best>0)T('РЕКОРД: '+best,240,44,'#ffe27a','center');
+    if(DUEL_BEST>0)T('РЕКОРД БУХАЧА: '+DUEL_BEST,240,66,'#e0a8ff','center');
   }
   if(G.state==='over'){
     const k=clamp(G.overT*2,0,1);ctx.fillStyle='rgba(10,4,2,'+(0.55*k)+')';ctx.fillRect(0,0,W,H);
@@ -771,7 +792,7 @@ function updateX(dt){
   if(G.harm){G.harmT+=dt;if(!G.harmPrev)meme('harm');if(G.harmT>=10)ach('zen')}G.harmPrev=G.harm;
   // events
   let e=G.ev;
-  if(!e){if(!G.trial&&!G.throwAnim){G.nextEv-=dt;if(G.nextEv<=0)startEvent()}return}
+  if(!e){if(!G.trial&&!G.throwAnim&&G.mode!=='duel'){G.nextEv-=dt;if(G.nextEv<=0)startEvent()}return}
   e.t+=dt;const d=G.drink;
   switch(e.type){
     case 'fly':{
@@ -827,6 +848,10 @@ function xTap(px,py){
 }
 function titleTap(px,py){
   if(py>=92&&py<=134){if(px>=8&&px<=52){cycleHat(-1);return true}if(px>=106&&px<=150){cycleHat(1);return true}}
+  if(py>=50&&py<=74){
+    if(px>=152&&px<=218){GAME_MODE='play';try{localStorage.setItem('kumys_mode_v1','play')}catch(e){}SFX.tick();return true}
+    if(px>=238&&px<=304){GAME_MODE='duel';try{localStorage.setItem('kumys_mode_v1','duel')}catch(e){}SFX.tick();return true}
+  }
   return false;
 }
 
@@ -908,6 +933,84 @@ function drawTitleX(){
   T('ДОСТ. '+ACH.length+'/'+ACH_IDS.length,79,138,'#7dff9a','center');
 }
 
+
+/* ---------- DUEL MODE: бухач ---------- */
+function duelActive(){return G.mode==='duel'}
+function duelUpdate(dt){
+  if(G.state!=='play')return;
+  const D=G.duel;
+  D.turnT+=dt;
+  // выбор действия игроком: тап ПИТЬ (держать нельзя — по глотку за тап) в свою очередь
+  if(G.turn==='you'){
+    if(D.turnT>7){ // протормозил — штраф
+      say(pick(LINES.abuse),2.2);G.luck=Math.max(0,G.luck-8);G.drunk+=2;addPop('ЗАМЕШКАЛСЯ!',240,120,'#ff8a6a');hostTurn();return;
+    }
+  }else{ // ход хозяина
+    if(D.turnT>rnd(1.2,2.2)){hostTurn()}
+  }
+}
+function hostTurn(){
+  if(G.state!=='play'||G.turn!=='host'||G.ending)return;
+  const D=G.duel;
+  if(Math.random()<0.13){ // слабак
+    G.score+=60;say(pick(['Ты чего, слабак?!','Мне хватит! Ты победил!','Ох, голова кругом!','Все, не могу больше!']),2.2);
+    setExpr('grimace',2);addPop('ХОЗЯИН СДАЛСЯ! +60',240,100,'#7dff9a');SFX.win();duelNext();
+  }else{
+    G.hostDrunk+=rnd(7,13);G.drunkFx=0.5;setExpr('happy',1.2);
+    SFX.slurp();setTimeout(()=>SFX.gulp(),300);
+    const ln=pick(['Твое здоровье!','За степь!','Глыбко!','Не отставай!','Кому наливать?','За барана!']);
+    say(ln,1.6);
+    addPop('ХОЗЯИН ПЬЕТ',240,104,'#e0a8ff');
+    if(G.hostDrunk>=100){ // хозяин вырубился — победа!
+      duelWin();return;
+    }
+    duelNext();
+  }
+}
+function duelNext(){
+  G.rounds++;
+  G.turn=G.turn==='you'?'host':'you';
+  G.duel.turnT=0;
+  if(G.rounds%4===0){G.score+=25;addPop('РАУНД '+G.rounds+' +25',240,60,'#ffe27a')}
+}
+function duelWin(){
+  G.ending=true;G.score+=500;G.luck=100;say('Ты меня уложил! Хан бухача!',2.6);setExpr('ouch',99);
+  addPop('ХОЗЯИН ВЫРУБИЛСЯ! +500',240,90,'#7dff9a');SFX.win();spark(240,120,'#ffe27a',40);flash=.3;flashCol='#ffe9a0';meme('buk',true);ach('buk');
+  if(G.score>DUEL_BEST){DUEL_BEST=G.score;try{localStorage.setItem(DUEL_KEY,DUEL_BEST)}catch(e){}}
+  setTimeout(()=>gameOver('ХОЗЯИН ВЫРУБИЛСЯ. ПОБЕДА!'),2200);
+}
+function duelDrink(){ // тап/клавиша питья в режиме бухача: один глоток
+  if(G.state!=='play'||G.mode!=='duel'||G.turn!=='you')return false;
+  const D=G.duel;
+  G.drunk+=rnd(6,11);G.score+=15;SFX.slurp();setTimeout(()=>SFX.gulp(),250);
+  // баланс: если держать градус в зоне 35..75 — удача растёт
+  if(G.drunk>=35&&G.drunk<=75){G.luck=clamp(G.luck+7,0,100);addPop('БАЛАНС! +7 УДАЧИ',150,150,'#7dff9a')}
+  else if(G.drunk>75){G.luck=Math.max(0,G.luck-4);addPop('ПЕРЕБОР!',150,150,'#ff8a6a');if(Math.random()<0.4)say(pick(LINES.abuse),2)}
+  setExpr('happy',0.8);
+  if(G.drunk>=100){G.ending=true;gameOver('ТЫ ВЫРУБИЛСЯ ПЕРВЫМ');return true}
+  duelNext();return true;
+}
+function duelEat(){ // закусь в бухаче: снижает градус
+  if(G.state!=='play'||G.mode!=='duel'||G.turn!=='you')return false;
+  if(G.full>=100){gameOver('БАРАНИНА БОЛЬШЕ НЕ ЛЕЗЕТ');return true}
+  G.drunk=Math.max(0,G.drunk-6);G.full+=9;G.score+=8;SFX.bite();
+  addPop('ЗАКУСЬ -6 ГРАДУС',340,150,'#7dff9a');
+  if(G.full>=100){gameOver('БАРАНИНА БОЛЬШЕ НЕ ЛЕЗЕТ');return true}
+  return true;
+}
+function duelHud(){
+  // полоса хозяина под счётом справа
+  const hw=110,hx=474-hw;
+  T('ХОЗЯИН',hx-4,44,'#e0a8ff','right');
+  drawBar(hx,43,hw,G.hostDrunk,'#a45ad8','',true);
+  // своя очередь
+  if(G.turn==='you'&&Math.floor(G.time*3)%2)T('ТВОЙ ХОД - ПЕЙ!',240,96,'#7dff9a','center');
+  else if(G.turn!=='you')T('ХОЗЯИН ПЬЕТ...',240,96,'#e0a8ff','center');
+  T('РАУНД '+G.rounds,240,108,'#c9b27a','center');
+  // зона баланса на своей шкале градуса
+  R(ctx,78+Math.round(92*0.35),18,Math.round(92*0.4),8,'rgba(125,255,154,.25)');
+}
+
 /* ---------- input ---------- */
 const ptr=new Map(),keysDown=new Set();
 function begin(){if(G.state==='over'&&G.overT>1.2){initAudio();toTitle();SFX.ui();return true}if(G.state==='title'){initAudio();newGame();startMusic();SFX.ui();return true}return false}
@@ -922,6 +1025,12 @@ window.addEventListener('pointerdown',e=>{
   startMusic();
   if(xTap(px,py))return;
   const z=zoneOf(e);ptr.set(e.pointerId,z);
+  if(G.mode==='duel'){
+    if(z==='L'){if(duelDrink())return}
+    else if(z==='R'){if(duelEat())return}
+    else{duelDrink()}
+    return;
+  }
   if(z==='L')drinkStart();else if(z==='R')eatTap();else tryThrow();
 },{passive:false});
 function up(e){const z=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(z==='L'&&![...ptr.values()].includes('L')&&!keysDown.has('L'))drinkEnd()}
@@ -935,8 +1044,8 @@ window.addEventListener('keydown',e=>{
   if(G.state==='title'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){cycleHat(e.code==='ArrowLeft'?-1:1);return}
   if(G.state!=='play'){if(KC.includes(e.code)||KL.includes(e.code)||KR.includes(e.code)){begin();startMusic()}return}
   initAudio();startMusic();
-  if(KL.includes(e.code)){keysDown.add('L');drinkStart()}
-  else if(KR.includes(e.code))eatTap();
+  if(KL.includes(e.code)){keysDown.add('L');if(G.mode==='duel')duelDrink();else drinkStart()}
+  else if(KR.includes(e.code)){if(G.mode==='duel')duelEat();else eatTap()}
   else if(KC.includes(e.code))tryThrow();
 });
 window.addEventListener('keyup',e=>{if(KL.includes(e.code)){keysDown.delete('L');if(![...ptr.values()].includes('L'))drinkEnd()}});
@@ -958,7 +1067,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 window.__pause=()=>{if(G.state==='play')G.paused=true;if(AC)AC.suspend()};
-window.__dbg={get VB(){return VB},speak,get G(){return G},newGame,tryThrow,eatTap,drinkStart,drinkEnd,sip,gameOver,set(k,v){G[k]=v}};window.__T={startEvent,meme,ach,titleTap,xTap,initX,begin,get HATS(){return HATS},cycleHat,get hatSel(){return hatSel}};
+window.__dbg={get VB(){return VB},speak,get G(){return G},newGame,tryThrow,eatTap,drinkStart,drinkEnd,sip,gameOver,set(k,v){G[k]=v}};window.__T={startEvent,meme,ach,titleTap,xTap,initX,begin,get HATS(){return HATS},cycleHat,get hatSel(){return hatSel},get GAME_MODE(){return GAME_MODE},set GAME_MODE(v){GAME_MODE=v},duelDrink,duelEat};
 requestAnimationFrame(frame);
 })();
 </script>

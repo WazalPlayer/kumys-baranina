@@ -37,10 +37,14 @@ for idx,ph in enumerate(PH):
         nz=np.where(env>thr)[0]
         if len(nz): wav=wav[max(0,nz[0]-500):min(len(wav),nz[-1]+800)]
     # normalize
-    wav=wav/(np.max(np.abs(wav))+1e-9)*0.85
+    wav=wav/(np.max(np.abs(wav))+1e-9)*0.78
+    from scipy.signal import butter, sosfilt
+    sos=butter(4,9000,'low',fs=24000,output='sos')
+    wav=sosfilt(sos,wav)
+    wav=wav/(np.max(np.abs(wav))+1e-9)*0.78
     import lameenc
-    enc=lameenc.Encoder(); enc.set_bit_rate(48); enc.set_in_sample_rate(24000); enc.set_channels(1); enc.set_quality(2)
-    mp3=bytes(enc.encode(wav*32767)+enc.flush())
+    enc=lameenc.Encoder(); enc.set_bit_rate(64); enc.set_in_sample_rate(24000); enc.set_channels(1); enc.set_quality(2)
+    mp3=bytes(enc.encode((wav*32000).astype(np.int16))+enc.flush())
     import base64
     out[ph]=base64.b64encode(mp3).decode('ascii')
     if (idx+1)%5==0:

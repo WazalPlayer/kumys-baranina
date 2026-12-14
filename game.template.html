@@ -225,6 +225,7 @@ const parts=[];let shake=0,flash=0,flashCol='#fff';
 const LINES={idle:['Пей, дорогой!','Баранина к удаче!','Кумыс - сила степи!','Не части, уснёшь!','Ешь, не стесняйся!','Гость в дом - удача в дом!','Мясо ещё тёплое!'],
   win:['Ай, молодец!','Вот это удача!','Степь тебя любит!','Бросок что надо!'],
   lose:['Не повезло...','Ай-яй-яй...','Ешь больше!','Удача ушла...'],
+  abuse:['Говно наебни, олух!','Пидорас! Соси, блядина!','Уебок! Да блять!','Наебни говно, олух!','Пидорас ты, а не гость!','Соси блядина, уебок!'],
   sour:['Кислый попался!','Бр-р-р!'],refill:['Долью!','Ещё кумыса!'],
   trial:['Бросай альчик!','Испытай удачу!','Бросай кость!']};
 function newGame(){
@@ -273,7 +274,7 @@ function sip(){
   d.level=Math.max(0,d.level-0.11);d.sipCount++;
   SFX.slurp();SFX.gulp();
   let dr=5.5,lk=3.4*mul;
-  if(Math.random()<0.09){dr+=4;lk-=1;SFX.burp();say(pick(LINES.sour),1.4);setExpr('grimace',1.0);addPop('КИСЛЫЙ!',150,170,'#9be46a')}
+  if(Math.random()<0.09){dr+=4;lk-=1;SFX.burp();if(Math.random()<0.3)say(pick(LINES.abuse),2.2);else say(pick(LINES.sour),1.4);setExpr('grimace',1.0);addPop('КИСЛЫЙ!',150,170,'#9be46a')}
   G.drunk+=dr;G.luck=clamp(G.luck+lk,0,100);G.full+=1;
   addPop('+'+lk.toFixed(0),235,235,'#ffd54a');
   if(G.expr!=='grimace')setExpr('sniff',0.7);
@@ -300,7 +301,9 @@ function resolveThrow(){
     if(G.wins%4===0&&G.hearts<3){G.hearts++;SFX.heart();addPop('+ШАНС',420,50,'#ff6a8a')}
     G.round++;
   }else{
-    G.streak=0;G.hearts--;G.luck=Math.max(0,G.luck-10);SFX.lose();setExpr(Math.random()<.5?'grimace':'ouch',2.2);say(pick(LINES.lose),2);
+    G.streak=0;G.hearts--;G.luck=Math.max(0,G.luck-10);SFX.lose();setExpr(Math.random()<.5?'grimace':'ouch',2.2);
+    if(Math.random()<0.35){say(pick(LINES.abuse),2.4);shake=Math.max(shake,0.5);addPop('!!!',240,110,'#ff5a5a')}
+    else say(pick(LINES.lose),2);
     addPop('НЕ ПОВЕЗЛО',240,100,'#ff6a6a');if(Math.random()<0.5)meme('lose');shake=0.5;flash=.25;flashCol='#ff5a5a';
     if(G.hearts<=0){gameOver('УДАЧА ОТВЕРНУЛАСЬ')}
   }
